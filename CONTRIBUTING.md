@@ -68,7 +68,7 @@ Keep the lockfile, source, tests, samples, and documentation tracked. Do not com
 
 Keep `manifest.json`, `package.json`, and the lockfile on the same semantic version (for example `0.2.0`). Add that version and its minimum supported app version to `versions.json`. Run `npm run check` before tagging. The release tag must exactly match the manifest version.
 
-Pushing a version tag runs the release workflow: it checks and builds the tagged source, then uploads `main.js`, `manifest.json`, and `styles.css` to a GitHub release. A tag without these assets is not an installable release. Generated JavaScript stays out of the source tree.
+Pushing a version tag runs the release workflow: it checks and builds the tagged source, signs a build attestation for the release files, then uploads `main.js`, `manifest.json`, and `styles.css` to a GitHub release. A tag without these assets is not an installable release. Generated JavaScript stays out of the source tree.
 
 ## README previews
 

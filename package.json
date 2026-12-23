@@ -1,6 +1,6 @@
 {
   "name": "obsidian-wcc-base-views",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Table, List, Kanban, Calendar, and Timeline views for Bases.",
   "main": "main.js",
   "scripts": {
@@ -25,7 +25,7 @@
     "@typescript-eslint/parser": "^8.71.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
-    "eslint-plugin-obsidianmd": "^0.4.2",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.14.4",
     "prettier": "3.6.2",
     "tslib": "^2.4.0",

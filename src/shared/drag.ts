@@ -298,7 +298,6 @@ export class PointerDrag {
         this.ghost.removeAttribute('id');
         this.ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
         this.ghost.setCssStyles({ width: `${Math.min(rect.width, 360)}px` });
-        this.ghost.setCssStyles({ maxHeight: '180px' });
         this.ghost.setCssProps({
           ['--wcc-item-padding']: this.win
             .getComputedStyle(state.item)
@@ -314,7 +313,7 @@ export class PointerDrag {
           this.ghost.setCssStyles({
             width: `${Math.min(rect.width, 240, this.win.innerWidth - 24)}px`,
           });
-          this.ghost.setCssStyles({ maxHeight: '96px' });
+          this.ghost.classList.add('wcc-drag-preview-compact');
         }
         this.doc.body.appendChild(this.ghost);
       }

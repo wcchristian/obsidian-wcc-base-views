@@ -93,6 +93,10 @@
   background: var(--background-primary);
 }
 
+.wcc-calendar-hrow.wcc-calendar-hrow-hidden {
+  display: none;
+}
+
 .wcc-calendar-dname {
   padding: 7px 0;
   text-align: center;
@@ -274,6 +278,14 @@
   overflow: hidden;
   min-height: 0;
   position: relative;
+}
+
+.wcc-calendar-md-inline-plain {
+  background: color-mix(in srgb, var(--interactive-accent) 35%, var(--background-primary));
+}
+
+.wcc-calendar-md-inline-continued {
+  opacity: 0.6;
 }
 
 .wcc-calendar-md-overlay {
@@ -767,6 +779,7 @@ button.wcc-calendar-md-check {
 }
 
 .wcc-calendar-more-popover {
+  position: fixed;
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
   border-radius: 8px;
@@ -1567,6 +1580,7 @@ button.wcc-calendar-md-check {
 
 .wcc-timeline-corner {
   flex-shrink: 0;
+  width: var(--wcc-timeline-track-offset, var(--wcc-timeline-label-width, 200px));
   border-right: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
 }
@@ -1627,6 +1641,7 @@ button.wcc-calendar-md-check {
 .wcc-timeline-swimlane-hdr {
   position: absolute;
   left: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   background: var(--background-secondary);
@@ -2257,12 +2272,16 @@ textarea.wcc-list-prop-input {
 }
 body > .wcc-drag-preview {
   position: fixed;
+  max-height: 180px;
   z-index: 99999;
   pointer-events: none;
   opacity: 0.85;
   overflow: hidden;
   box-sizing: border-box;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+body > .wcc-drag-preview-compact {
+  max-height: 96px;
 }
 .wcc-drop-target {
   background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
