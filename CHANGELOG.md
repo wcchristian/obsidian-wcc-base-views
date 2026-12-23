@@ -2,6 +2,14 @@
 
 Earlier versions are described on the [releases page](https://github.com/wcchristian/obsidian-wcc-base-views/releases).
 
+## 0.4.1
+
+A maintenance release for Obsidian's plugin review. There are no new features, and your views should look and behave the same.
+
+- Moved fixed Calendar, Timeline, and drag preview styles from code into the stylesheet, so themes and CSS snippets can adjust them.
+- Release files now include a signed GitHub attestation showing they were built from this repository.
+- Updated the development tools, including Obsidian's current review rules.
+
 ## 0.4.0
 
 ### New
