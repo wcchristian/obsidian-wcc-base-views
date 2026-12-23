@@ -1,4 +1,5 @@
-import type { BasesView, BasesPropertyId, Value } from 'obsidian';
+import type { BasesView, BasesPropertyId, TFile, Value } from 'obsidian';
+import { insertTemplateBody } from './template-body';
 import { BooleanValue, NumberValue, ListValue, NullValue, Notice, parsePropertyId } from 'obsidian';
 
 function propertyValue(value: Value): unknown {
@@ -35,9 +36,12 @@ export async function createViewNote(
   properties: Record<string, unknown> = {},
 ): Promise<void> {
   try {
-    await view.createFileForView(title, (fm: Record<string, unknown>) => {
+    let created: TFile | undefined;
+    await view.createFileForView(title, (fm: Record<string, unknown>, file: TFile) => {
       Object.assign(fm, properties);
+      created = file;
     });
+    if (created) await insertTemplateBody(view, created);
   } catch (error) {
     console.error(error);
     new Notice('Failed to create note from this bases view.');
