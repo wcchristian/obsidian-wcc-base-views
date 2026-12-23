@@ -12,12 +12,13 @@ import {
   groupProperty,
 } from '../../shared/status';
 import type { KanbanCard } from './model';
-import { createBackground } from '../../shared/background';
+import { backgroundFrame, resolveImage } from '../../shared/background';
 import { viewProperty } from '../../shared/view-properties';
 import { PropertyFieldRenderer } from '../../shared/property-field';
+import { renderGroupHeading } from '../../shared/property-links';
 import { createViewNote, groupDefaults } from '../../shared/view-create';
 import { applyItemPadding } from '../../shared/view-spacing';
-import { numericOrder } from '../../shared/list-properties';
+import { numericOrder, groupText } from '../../shared/list-properties';
 import { colorCheckbox, propertyColor } from '../../shared/task-appearance';
 import type {
   QueryController,
@@ -63,6 +64,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
   hoverPopover: HoverPopover | null = null;
 
   private wrap: HTMLElement;
+  private background: ReturnType<typeof backgroundFrame>;
   private cardDetails = new CardDetails();
   private colorMap: Map<string, string> = new Map();
   private autoColorMap: Map<string, string> = new Map();
@@ -79,7 +81,8 @@ export class BaseKanbanView extends BasesView implements HoverParent {
 
   constructor(ctrl: QueryController, parent: HTMLElement, _plugin: BaseViewsPlugin) {
     super(ctrl);
-    this.wrap = parent.createDiv('wcc-kanban-wrap');
+    this.background = backgroundFrame(parent, 'wcc-kanban-bg-layer');
+    this.wrap = this.background.frame.createDiv('wcc-kanban-wrap');
     this.dropIndicator = new DropIndicator(this.wrap);
     this.pointerDrag = new PointerDrag(this.wrap, {
       items: '.wcc-kanban-card:not(.wcc-kanban-ghost-card), .wcc-kanban-col',
@@ -145,7 +148,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         const menu = new Menu();
         const addRestore = (key: string, values: string[], value: string, label: string) =>
           menu.addItem((item) =>
-            item.setTitle(`Show ${label}: ${value}`).onClick(() => {
+            item.setTitle(`Show ${label}: ${groupText(value)}`).onClick(() => {
               this.config.set(
                 key,
                 values.filter((v) => v !== value),
@@ -367,24 +370,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
     return 'Untitled';
   }
 
-  /** Resolve a cover-image value (URL, vault path, or [[wikilink]]) to a displayable URL. */
-  private resolveImageUrl(raw: string, sourcePath: string): string | null {
-    let trimmed = raw.trim();
-    if (!trimmed) return null;
-    const wiki = trimmed.match(/^!?\[\[([^\]|]+)(\|[^\]]*)?\]\]$/);
-    if (wiki) trimmed = wiki[1].trim();
-    if (/^(https?:|data:|app:|file:)/i.test(trimmed)) return trimmed;
-    const file =
-      this.app.metadataCache.getFirstLinkpathDest(trimmed, sourcePath) ??
-      this.app.vault.getAbstractFileByPath(trimmed);
-    if (file instanceof TFile) return this.app.vault.getResourcePath(file);
-    return null;
-  }
-
   // ── build ───────────────────────────────────────────────────────────────
 
   private buildBoard() {
-    createBackground(this.wrap, this.app, this.config, 'wcc-kanban-bg-layer');
+    this.background.update(this.app, this.config);
 
     const groups = viewGroups(this);
 
@@ -495,7 +484,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         const section = this.wrap.createDiv('wcc-kanban-section');
         const sHdr = section.createDiv('wcc-kanban-section-hdr');
         const collapsed = groupArrow(this, sHdr, `subgroup:${sgKey}`);
-        sHdr.createSpan({ cls: 'wcc-kanban-section-title', text: sgKey });
+        const colMap = subgroupMap.get(sgKey)!;
+        const cards = [...colMap.values()].flat();
+        const title = sHdr.createSpan({ cls: 'wcc-kanban-section-title' });
+        renderGroupHeading(this, title, sgKey, cards[0]?.file.path);
         const kebab = sHdr.createEl('button', { cls: 'wcc-kanban-kebab', title: 'Options' });
         kebab.textContent = '⋮';
         kebab.addEventListener('click', (e) => {
@@ -513,9 +505,6 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         });
 
         if (collapsed) continue;
-        const colMap = subgroupMap.get(sgKey)!;
-        const cards: KanbanCard[] = [];
-        for (const [, colCards] of colMap) cards.push(...colCards);
         this.renderBoard(
           section,
           sgKey,
@@ -677,7 +666,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       this.toggleCollapsed(colKey);
       this.onDataUpdated();
     });
-    dragGrip(hdr, `Drag column ${colKey} to reorder`);
+    dragGrip(hdr, `Drag column ${groupText(colKey)} to reorder`);
     if (color && (colorMode === 'header' || colorMode === 'both')) {
       hdr.setCssStyles({ borderTop: `4px solid ${color}` });
       hdr.setCssStyles({
@@ -689,12 +678,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       });
     }
 
-    if (collapsed) {
-      hdr.createSpan({ cls: 'wcc-kanban-col-title', text: `${colKey} · ${cards.length}` });
-    } else {
-      const titleEl = hdr.createSpan({ cls: 'wcc-kanban-col-title', text: colKey });
-      titleEl.createSpan({ cls: 'wcc-kanban-col-count', text: ` ${cards.length}` });
-    }
+    const titleEl = hdr.createSpan({ cls: 'wcc-kanban-col-title' });
+    renderGroupHeading(this, titleEl, colKey, cards[0]?.file.path);
+    if (collapsed) titleEl.createSpan({ text: ` · ${cards.length}` });
+    else titleEl.createSpan({ cls: 'wcc-kanban-col-count', text: ` ${cards.length}` });
 
     // ── Add card button ──
     if (!collapsed) {
@@ -838,7 +825,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       let coverVal: Value | null = card.entry.getValue(coverPid);
       if (coverVal instanceof ListValue) coverVal = coverVal.length() ? coverVal.get(0) : null;
       if (coverVal && !(coverVal instanceof NullValue)) {
-        const url = this.resolveImageUrl(coverVal.toString(), card.file.path);
+        const url = resolveImage(this.app, coverVal.toString(), card.file.path);
         if (url) {
           const cover = el.createDiv('wcc-kanban-card-cover');
           const img = cover.createEl('img');

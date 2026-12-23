@@ -3,6 +3,7 @@ import type { BasesView, BasesPropertyId, BasesEntry, TFile } from 'obsidian';
 import { Menu, Notice, NullValue, StringValue, parsePropertyId, setIcon } from 'obsidian';
 import { viewProperty, propertyId } from './view-properties';
 import { writeProp } from './frontmatter';
+import { groupText } from './list-properties';
 
 type Config = { get(key: string): unknown };
 export function statusType(config: Config): 'checkbox' | 'status' | 'none' {
@@ -147,7 +148,7 @@ export function collapseArrow(
     attr: {
       type: 'button',
       'aria-expanded': String(!collapsed),
-      'aria-label': `${collapsed ? 'Expand' : 'Collapse'} ${label}`,
+      'aria-label': `${collapsed ? 'Expand' : 'Collapse'} ${groupText(label)}`,
     },
   });
   setIcon(button, collapsed ? 'chevron-right' : 'chevron-down');

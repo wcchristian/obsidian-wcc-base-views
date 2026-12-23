@@ -16,11 +16,11 @@ List and Calendar offer Compact (3px spacing) and Comfortable (6px). Kanban and 
 
 Color cards by and Color task controls by are independent. The latter reuses checkbox-color settings for both checkbox accents and status-pill text, border, and background. Custom rules use `value:color`; named colors use theme variables. Linked values accept short names such as `Work:orange`. File/formula values can be used to drive colors, but remain read-only. Background images and detailed rules are in Advanced.
 
-List, Calendar, Kanban, and Timeline have details arrows. Individual choices survive refreshes while a view is open. List/Calendar start collapsed; Kanban/Timeline start expanded unless configured otherwise. List, Table, Timeline, and Kanban also have group-collapse arrows. Calendar does not repeat group headings in day cells.
+List, Calendar, Kanban, and Timeline have details arrows. Individual choices survive refreshes while a view is open. List/Calendar start collapsed; Kanban/Timeline start expanded unless configured otherwise. List, Table, Timeline, and Kanban also have group-collapse arrows. Calendar does not repeat group headings in day cells. Links in group headings show the note name or alias and open the note; drag a linked Kanban column by its grip or the empty part of its header.
 
 ## Editing, creation, and dragging
 
-Click a title to open its note or a property to edit it. Enter or blur saves; Escape cancels; Ctrl/Cmd+Enter saves a list. Linked property values keep separate opening/editing actions. Numbers and booleans retain their types.
+Click a title to open its note or a property to edit it. Enter or blur saves; Escape cancels; Ctrl/Cmd+Enter saves a list. Text and list properties suggest values already used for that property in the vault, plus the board’s columns when editing the grouped property; type `[[` to search notes, aliases, and attachments. Arrow keys and Enter or Tab choose a suggestion, and Escape closes the list before it cancels the edit. Choosing a single value saves it. Linked property values keep separate opening/editing actions. Numbers and booleans retain their types.
 
 In-view Add uses Bases’ native New workflow, preserving its creation defaults. Calendar supplies the selected date/range. Grouped List/Table and Kanban supply writable group values.
 
@@ -37,3 +37,22 @@ Timeline supports Day, Week, and Month zoom, with a visible range for the select
 Kanban uses native grouping for columns and an optional swimlane property. Columns can be dragged, collapsed with arrows, hidden, and restored. Moving a card between a column and swimlane updates both group properties together. Covers and custom card titles are optional.
 
 Table uses native Properties selection for its columns. Headers stay visible during scrolling. Drag headers to reorder, or use Alt+Left/Right on a focused header. Automatic widths follow content within theme limits; drag a divider to save a custom width, or double-click to return that column to automatic sizing. Row reordering and group movement use the shared task workflow. Native Table’s summaries and bulk cell-selection workflows are not duplicated.
+
+## Templates and folders for new notes
+
+Adding a note uses Obsidian's own New workflow. To choose a folder and template, open the `.base` file in a text editor and add these keys at the top level, beside `views:`. They apply to every view in that Base.
+
+```yaml
+newItemFolder: Tasks
+newItemTemplate: Templates/Task.md
+```
+
+Obsidian copies the template's properties. WCC views also add its text, replacing `{{title}}`, `{{date}}`, and `{{time}}` (with an optional format such as `{{date:DD MMM}}`). With a template set, Obsidian no longer fills in properties from the Base's filters, so include those in the template.
+
+## Dates and weeks
+
+Calendar and Timeline place notes by day. A property may also contain a time; moving the note keeps it. **First day of week** in Advanced defaults to Sunday in Calendar and Monday in Timeline.
+
+## Background images
+
+Background image accepts a URL, a vault path, a filename, or a `[[link]]`. The image stays in place while the view scrolls.

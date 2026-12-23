@@ -1,4 +1,4 @@
-import { renderStatus, statusProperty, statusType } from './status';
+import { groupProperty, renderStatus, statusProperty, statusType } from './status';
 import { viewProperty } from './view-properties';
 import type {
   App,
@@ -10,7 +10,6 @@ import type {
   Value,
 } from 'obsidian';
 import {
-  Keymap,
   parsePropertyId,
   BooleanValue,
   StringValue,
@@ -23,8 +22,10 @@ import {
 } from 'obsidian';
 import type { PropWriteValue } from './frontmatter';
 import { writeProp } from './frontmatter';
-import { parseListEdit, propertyLinks } from './list-properties';
+import { parseListEdit } from './list-properties';
+import { renderPropertyLinks } from './property-links';
 import { isCompact } from './view-density';
+import { linkSuggestions, PropertySuggest, propertyValues } from './property-suggest';
 
 interface PropertyHost extends HoverParent, Pick<BasesView, 'data' | 'onDataUpdated'> {
   app: App;
@@ -160,9 +161,22 @@ export class PropertyFieldRenderer {
           : raw;
       valueEl.hidden = true;
       input.focus();
-      if (!isDate) input.select();
+      // Selecting a whole list would let the next keystroke replace every entry.
+      if (isList) input.setSelectionRange(input.value.length, input.value.length);
+      else if (!isDate) input.select();
       let settled = false;
+      const suggest =
+        numberKind || isDate
+          ? null
+          : new PropertySuggest(input, {
+              isList,
+              values: () =>
+                propertyValues(this.app, parsePropertyId(pid).name, this.columnValues(pid)),
+              links: () => linkSuggestions(this.app, item.file.path),
+              onComplete: () => void commit(),
+            });
       const finish = () => {
+        suggest?.close();
         input.remove();
         valueEl.hidden = false;
       };
@@ -207,9 +221,13 @@ export class PropertyFieldRenderer {
           input.focus();
         }
       };
-      input.onblur = () => void commit();
+      input.onblur = () => {
+        suggest?.close();
+        void commit();
+      };
       input.onkeydown = (ev) => {
         ev.stopPropagation();
+        if (ev.isComposing || suggest?.handleKey(ev)) return;
         if (ev.key === 'Enter' && (!isList || ev.ctrlKey || ev.metaKey)) {
           ev.preventDefault();
           void commit();
@@ -221,6 +239,7 @@ export class PropertyFieldRenderer {
           valueEl.focus();
         }
       };
+      suggest?.start();
     };
     valueEl.onclick = (e) => {
       if ((e.target as HTMLElement).closest('a')) return;
@@ -240,48 +259,18 @@ export class PropertyFieldRenderer {
     valueEl.addClass(`${this.prefix}-prop-editable`);
   }
 
+  /** Board columns are valid choices even when no note uses them yet. */
+  private columnValues(pid: BasesPropertyId): string[] {
+    if (groupProperty(this.config) !== pid) return [];
+    const order = this.config.get('columnOrder');
+    return Array.isArray(order)
+      ? order.filter((v): v is string => typeof v === 'string' && !!v && v !== '(no value)')
+      : [];
+  }
+
   renderText(parent: HTMLElement, raw: string, item: { file: TFile }) {
     const shortLinks =
       (this.prefix === 'wcc-list' || this.prefix === 'wcc-calendar') && isCompact(this.config);
-    for (const part of propertyLinks(raw, shortLinks)) {
-      if (!part.target) {
-        parent.createSpan({ text: part.text });
-        continue;
-      }
-      const link = parent.createEl('a', {
-        cls: part.internal ? 'internal-link' : 'external-link',
-        text: part.text,
-        href: part.target,
-      });
-      link.draggable = false;
-      link.title = part.target;
-      if (part.internal) {
-        link.dataset.href = part.target;
-        link.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          void this.app.workspace.openLinkText(part.target!, item.file.path, Keymap.isModEvent(e));
-        };
-        link.onauxclick = (e) => {
-          if (e.button !== 1) return;
-          e.preventDefault();
-          e.stopPropagation();
-          void this.app.workspace.openLinkText(part.target!, item.file.path, 'tab');
-        };
-        link.onmouseover = (e) =>
-          this.app.workspace.trigger('hover-link', {
-            event: e,
-            source: 'bases',
-            hoverParent: this.host,
-            targetEl: link,
-            linktext: part.target,
-            sourcePath: item.file.path,
-          });
-      } else {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.onclick = (e) => e.stopPropagation();
-      }
-    }
+    renderPropertyLinks(this.host, parent, raw, item.file.path, shortLinks);
   }
 }

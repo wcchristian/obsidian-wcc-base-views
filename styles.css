@@ -1899,8 +1899,8 @@ button.wcc-calendar-md-check {
 .wcc-list-bg-layer {
   position: absolute;
   inset: 0;
-  background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
   pointer-events: none;
   z-index: 0;
 }
@@ -3705,4 +3705,34 @@ button.wcc-status-pill.wcc-colored-status {
 button.wcc-status-pill.wcc-colored-status:hover {
   border-color: var(--wcc-status-color);
   background: color-mix(in srgb, var(--wcc-status-color) 20%, var(--background-primary));
+}
+
+/* Suggestions for inline property editors; colors come from Obsidian's own classes. */
+.wcc-property-suggest {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  z-index: var(--layer-popover, 30);
+}
+.wcc-property-suggest .suggestion {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.wcc-property-suggest-label {
+  overflow-wrap: anywhere;
+}
+.wcc-property-suggest-note {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+/* The image sits outside the scrolling wrapper so it stays still. */
+.wcc-bg-frame {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
 }

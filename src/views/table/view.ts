@@ -5,6 +5,8 @@ import type { ListItem } from '../list/view';
 import { BaseListView } from '../list/view';
 import type BaseViewsPlugin from '../../main';
 import { PropertyFieldRenderer } from '../../shared/property-field';
+import { renderGroupHeading } from '../../shared/property-links';
+import { groupText } from '../../shared/list-properties';
 import type { DragPoint } from '../../shared/drag';
 import { PointerDrag, DropIndicator, dragGrip, moveBefore } from '../../shared/drag';
 
@@ -170,7 +172,9 @@ export class BaseTableView extends BaseListView {
           .createEl('th', { attr: { colspan: String(this.columns.length), scope: 'rowgroup' } });
         const items = this.collectItems([...group.entries]);
         const collapsed = groupArrow(this, header, key);
-        header.createSpan({ text: `${key === NULL_KEY ? '—' : key} · ${items.length}` });
+        const label = header.createSpan();
+        renderGroupHeading(this, label, key === NULL_KEY ? '—' : key, items[0]?.file.path);
+        label.createSpan({ text: ` · ${items.length}` });
         items.forEach((item) => this.makeTableRow(body, item));
         this.makeAddRow(body, key);
         Array.from(body.children)
@@ -312,7 +316,10 @@ export class BaseTableView extends BaseListView {
     const button = cell.createEl('button', {
       text: 'Add note',
       cls: 'wcc-table-add',
-      attr: { type: 'button', 'aria-label': key === NULL_KEY ? 'Add note' : `Add note in ${key}` },
+      attr: {
+        type: 'button',
+        'aria-label': key === NULL_KEY ? 'Add note' : `Add note in ${groupText(key)}`,
+      },
     });
     button.onclick = async () => {
       button.disabled = true;
