@@ -30,6 +30,7 @@ import {
 import type BaseViewsPlugin from '../../main';
 import { writeProp } from '../../shared/frontmatter';
 import { PropertyFieldRenderer } from '../../shared/property-field';
+import { renderGroupHeading } from '../../shared/property-links';
 import type { DragPoint } from '../../shared/drag';
 import {
   PointerDrag,
@@ -39,7 +40,7 @@ import {
   beforeAt,
   moveBefore,
 } from '../../shared/drag';
-import { numericOrder } from '../../shared/list-properties';
+import { numericOrder, groupText } from '../../shared/list-properties';
 
 export const VIEW_TYPE_BASE_LIST = 'wcc-list';
 
@@ -168,13 +169,14 @@ export class BaseListView extends BasesView implements HoverParent {
       const header = section.createDiv('wcc-list-group-header');
       const collapsed = groupArrow(this, header, groupKey);
       const label = header.createDiv('wcc-list-group-label');
-      label.textContent = groupKey === NULL_KEY ? '—' : groupKey;
-      label.title = groupKey === NULL_KEY ? '—' : groupKey;
+      const heading = groupKey === NULL_KEY ? '—' : groupKey;
+      renderGroupHeading(this, label, heading, group.entries[0]?.file.path);
+      label.title = groupText(heading);
       const addBtn = header.createEl('button', {
         cls: 'wcc-list-add',
         attr: {
-          'aria-label': `Add note in "${groupKey}"`,
-          title: `Add note in "${groupKey}"`,
+          'aria-label': `Add note in "${groupText(groupKey)}"`,
+          title: `Add note in "${groupText(groupKey)}"`,
           type: 'button',
         },
       });

@@ -48,3 +48,10 @@ export function propertyLinks(raw: string, shortInternal = false): PropertyLinkP
   if (offset < raw.length) parts.push({ text: raw.slice(offset) });
   return parts;
 }
+
+/** Readable form of a group key for labels and menus that cannot contain links. */
+export function groupText(key: string): string {
+  return propertyLinks(key, true)
+    .map((part) => part.text)
+    .join('');
+}

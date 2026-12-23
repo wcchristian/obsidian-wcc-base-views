@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.WCC_PLAYWRIGHT_MODULE || 'playwright');
 const mock = `
+export const parseFrontMatterAliases=fm=>fm?.aliases??null;
 export class TFile { constructor(path){this.path=path;this.basename=path.replace('.md','');} }
 export class TFolder {}
 export class BasesView { constructor(ctrl){this.app=ctrl.app;} onunload(){} }

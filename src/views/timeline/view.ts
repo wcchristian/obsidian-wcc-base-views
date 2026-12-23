@@ -16,6 +16,7 @@ import { createBackground } from '../../shared/background';
 import { DatePromptModal } from '../../shared/date-prompt';
 import { viewProperty } from '../../shared/view-properties';
 import { PropertyFieldRenderer } from '../../shared/property-field';
+import { renderGroupHeading } from '../../shared/property-links';
 import { numericOrder } from '../../shared/list-properties';
 import { createViewNote } from '../../shared/view-create';
 import { applyItemPadding } from '../../shared/view-spacing';
@@ -822,7 +823,9 @@ export class BaseTimelineView extends BasesView implements HoverParent {
   ): number {
     const hdr = content.createDiv('wcc-timeline-swimlane-hdr');
     groupArrow(this, hdr, label);
-    hdr.createSpan({ cls: 'wcc-timeline-swimlane-label', text: label || '(no value)' });
+    const labelEl = hdr.createSpan({ cls: 'wcc-timeline-swimlane-label' });
+    const source = this.items.find((item) => item.groupKey === label)?.file.path;
+    renderGroupHeading(this, labelEl, label || '(no value)', source);
     hdr.setCssStyles({ top: `${rowY}px` });
     hdr.setCssStyles({ width: '100%' });
     return rowY + GROUP_ROW_HEIGHT;

@@ -15,9 +15,10 @@ import type { KanbanCard } from './model';
 import { createBackground } from '../../shared/background';
 import { viewProperty } from '../../shared/view-properties';
 import { PropertyFieldRenderer } from '../../shared/property-field';
+import { renderGroupHeading } from '../../shared/property-links';
 import { createViewNote, groupDefaults } from '../../shared/view-create';
 import { applyItemPadding } from '../../shared/view-spacing';
-import { numericOrder } from '../../shared/list-properties';
+import { numericOrder, groupText } from '../../shared/list-properties';
 import { colorCheckbox, propertyColor } from '../../shared/task-appearance';
 import type {
   QueryController,
@@ -145,7 +146,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         const menu = new Menu();
         const addRestore = (key: string, values: string[], value: string, label: string) =>
           menu.addItem((item) =>
-            item.setTitle(`Show ${label}: ${value}`).onClick(() => {
+            item.setTitle(`Show ${label}: ${groupText(value)}`).onClick(() => {
               this.config.set(
                 key,
                 values.filter((v) => v !== value),
@@ -495,7 +496,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         const section = this.wrap.createDiv('wcc-kanban-section');
         const sHdr = section.createDiv('wcc-kanban-section-hdr');
         const collapsed = groupArrow(this, sHdr, `subgroup:${sgKey}`);
-        sHdr.createSpan({ cls: 'wcc-kanban-section-title', text: sgKey });
+        const colMap = subgroupMap.get(sgKey)!;
+        const cards = [...colMap.values()].flat();
+        const title = sHdr.createSpan({ cls: 'wcc-kanban-section-title' });
+        renderGroupHeading(this, title, sgKey, cards[0]?.file.path);
         const kebab = sHdr.createEl('button', { cls: 'wcc-kanban-kebab', title: 'Options' });
         kebab.textContent = '⋮';
         kebab.addEventListener('click', (e) => {
@@ -513,9 +517,6 @@ export class BaseKanbanView extends BasesView implements HoverParent {
         });
 
         if (collapsed) continue;
-        const colMap = subgroupMap.get(sgKey)!;
-        const cards: KanbanCard[] = [];
-        for (const [, colCards] of colMap) cards.push(...colCards);
         this.renderBoard(
           section,
           sgKey,
@@ -677,7 +678,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       this.toggleCollapsed(colKey);
       this.onDataUpdated();
     });
-    dragGrip(hdr, `Drag column ${colKey} to reorder`);
+    dragGrip(hdr, `Drag column ${groupText(colKey)} to reorder`);
     if (color && (colorMode === 'header' || colorMode === 'both')) {
       hdr.setCssStyles({ borderTop: `4px solid ${color}` });
       hdr.setCssStyles({
@@ -689,12 +690,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       });
     }
 
-    if (collapsed) {
-      hdr.createSpan({ cls: 'wcc-kanban-col-title', text: `${colKey} · ${cards.length}` });
-    } else {
-      const titleEl = hdr.createSpan({ cls: 'wcc-kanban-col-title', text: colKey });
-      titleEl.createSpan({ cls: 'wcc-kanban-col-count', text: ` ${cards.length}` });
-    }
+    const titleEl = hdr.createSpan({ cls: 'wcc-kanban-col-title' });
+    renderGroupHeading(this, titleEl, colKey, cards[0]?.file.path);
+    if (collapsed) titleEl.createSpan({ text: ` · ${cards.length}` });
+    else titleEl.createSpan({ cls: 'wcc-kanban-col-count', text: ` ${cards.length}` });
 
     // ── Add card button ──
     if (!collapsed) {

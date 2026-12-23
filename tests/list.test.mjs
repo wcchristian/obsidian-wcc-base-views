@@ -9,7 +9,7 @@ const helper = await build({
 });
 const helpers = { exports: {} };
 new Function('module', 'exports', helper.outputFiles[0].text)(helpers, helpers.exports);
-const { numericOrder, parseListEdit, propertyLinks } = helpers.exports;
+const { numericOrder, parseListEdit, propertyLinks, groupText } = helpers.exports;
 assert.equal(numericOrder(undefined), Infinity);
 assert.equal(numericOrder(''), Infinity);
 assert.equal(numericOrder('bad'), Infinity);
@@ -38,6 +38,9 @@ assert.deepEqual(propertyLinks('[[CA Notes 2/Projects/Datasite.md]]', true), [
 assert.deepEqual(propertyLinks('[[Projects/A#Plan|Roadmap]]', true), [
   { text: 'Roadmap', target: 'Projects/A#Plan', internal: true },
 ]);
+assert.equal(groupText('[[Dev/Projects/Site]]'), 'Site');
+assert.equal(groupText('[[A|Alpha]], [[Notes/B.md]]'), 'Alpha, B');
+assert.equal(groupText('in_progress'), 'in_progress');
 assert.ok(propertyLinks('[bad](javascript:alert(1))').every((part) => !part.target));
 
 // Exercise the actual view editor against a small DOM/API harness, without a vault.
@@ -99,6 +102,11 @@ class El {
   addEventListener(name, fn) {
     (this.events ??= {})[name] = fn;
   }
+  removeAttribute(key) {
+    delete this.attrs[key];
+  }
+  ownerDocument = { defaultView: null };
+  setSelectionRange() {}
   focus() {}
   select() {}
 }
@@ -200,6 +208,8 @@ for (const [View, prefix] of [
     getOrder: () => ['note.project'],
   };
   view.app = {
+    vault: { getMarkdownFiles: () => [], getFiles: () => [] },
+    metadataCache: { getFileCache: () => null },
     fileManager: {
       async processFrontMatter(file, fn) {
         const fm = {};

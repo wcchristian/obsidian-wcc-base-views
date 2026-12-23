@@ -143,7 +143,7 @@ window.setupDrag = (mode) => {
     getAsPropertyId: (key) => configValues[key] ?? null,
   };
   const app = {
-    vault: { getFileByPath: (path) => files[path] },
+    vault: { getMarkdownFiles: () => [], getFiles: () => [], getFileByPath: (path) => files[path] },
     fileManager: {
       async processFrontMatter(file, fn) {
         if (state.fail) throw Error('Test save failure');
