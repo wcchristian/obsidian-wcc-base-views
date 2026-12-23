@@ -351,7 +351,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     this.bodyEl.removeClass('wcc-calendar-body-week');
     this.bodyEl.removeClass('wcc-calendar-body-agenda');
     this.bodyEl.removeClass('wcc-calendar-body-month-expand');
-    this.hrowEl.setCssStyles({ display: '' });
+    this.hrowEl.removeClass('wcc-calendar-hrow-hidden');
 
     if (this.viewMode === 'month') {
       this.bodyEl.addClass('wcc-calendar-body-month');
@@ -365,7 +365,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
       else this.renderWeek();
     } else {
       this.bodyEl.addClass('wcc-calendar-body-agenda');
-      this.hrowEl.setCssStyles({ display: 'none' });
+      this.hrowEl.addClass('wcc-calendar-hrow-hidden');
       this.renderAgenda();
     }
 
@@ -464,7 +464,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
 
   private renderCompactWeek() {
     if (!this.bodyEl || !this.hrowEl || !this.titleEl) return;
-    this.hrowEl.setCssStyles({ display: 'none' });
+    this.hrowEl.addClass('wcc-calendar-hrow-hidden');
     const current = new Date(this.curDate);
     current.setHours(0, 0, 0, 0);
     const start = this.weekRolling
@@ -897,15 +897,13 @@ export class BaseCalendarView extends BasesView implements HoverParent {
                 background: `color-mix(in srgb, ${color} 60%, var(--background-primary))`,
               });
             } else {
-              bar.setCssStyles({
-                background: `color-mix(in srgb, var(--interactive-accent) 35%, var(--background-primary))`,
-              });
+              bar.addClass('wcc-calendar-md-inline-plain');
             }
             if (col === seg.startCol) {
               bar.createSpan({ text: seg.ev.title });
               bar.title = seg.ev.title;
             } else {
-              bar.setCssStyles({ opacity: '0.6' });
+              bar.addClass('wcc-calendar-md-inline-continued');
             }
             dragGrip(bar, `Drag ${seg.ev.title} to move dates`);
             bar.onclick = (e) => {
@@ -920,10 +918,9 @@ export class BaseCalendarView extends BasesView implements HoverParent {
 
       if (!wk.overlay) return;
       if (segs.length === 0) {
-        wk.overlay.setCssStyles({ height: '0px' });
-        wk.days.forEach((d) => {
-          if (d.evList) d.evList.setCssStyles({ paddingTop: '0px' });
-        });
+        // Clear sizes left by an earlier layout; an empty overlay takes no space.
+        wk.overlay.setCssStyles({ height: '' });
+        wk.days.forEach((d) => d.evList?.setCssStyles({ paddingTop: '' }));
         return;
       }
 
@@ -1312,7 +1309,6 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     this.renderDayChips(list, day.events);
 
     const rect = anchor.getBoundingClientRect();
-    pop.setCssStyles({ position: 'fixed' });
     pop.setCssStyles({ left: `${rect.left}px` });
     pop.setCssStyles({ top: `${rect.bottom + 4}px` });
     pop.setCssStyles({ minWidth: `${Math.max(rect.width, 220)}px` });

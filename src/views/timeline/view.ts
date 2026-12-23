@@ -743,9 +743,6 @@ export class BaseTimelineView extends BasesView implements HoverParent {
     const headerRow = content.createDiv('wcc-timeline-header-row');
 
     const corner = headerRow.createDiv('wcc-timeline-corner');
-    corner.setCssStyles({
-      width: 'var(--wcc-timeline-track-offset, var(--wcc-timeline-label-width, 200px))',
-    });
     if (!this.mobileLayout) this.renderLabelResize(corner);
 
     const headerMain = headerRow.createDiv('wcc-timeline-header-main');
@@ -831,7 +828,6 @@ export class BaseTimelineView extends BasesView implements HoverParent {
     const source = this.items.find((item) => item.groupKey === label)?.file.path;
     renderGroupHeading(this, labelEl, label || '(no value)', source);
     hdr.setCssStyles({ top: `${rowY}px` });
-    hdr.setCssStyles({ width: '100%' });
     return rowY + GROUP_ROW_HEIGHT;
   }
 

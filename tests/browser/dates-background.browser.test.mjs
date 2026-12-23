@@ -92,6 +92,28 @@ try {
   });
   assert.equal(await page.evaluate(() => window.view.cols[0].getDay()), 6);
 
+  // Layout states that depend on stylesheet classes.
+  const style = (selector, name) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, name) => getComputedStyle(el)[name], name);
+  await setup('calendar', { viewMode: 'agenda' });
+  assert.equal(await style('.wcc-calendar-hrow', 'display'), 'none');
+  await setup('calendar', { viewMode: 'month' });
+  assert.equal(await style('.wcc-calendar-hrow', 'display'), 'grid');
+  assert.equal(await style('.wcc-calendar-md-overlay', 'height'), '0px', 'empty weeks add no gap');
+  assert.equal(await style('.wcc-calendar-evs', 'paddingTop'), '0px');
+  await setup('calendar', { viewMode: 'month', maxPerDay: 1, endDateProperty: '' }, 4);
+  await page.locator('.wcc-calendar-more').first().click();
+  assert.equal(await style('.wcc-calendar-more-popover', 'position'), 'fixed');
+  await setup('timeline', { zoomLevel: 'week', labelWidth: 260, groupBy: { property: 'status' } });
+  assert.equal(await style('.wcc-timeline-corner', 'width'), '260px');
+  assert.equal(
+    await style('.wcc-timeline-swimlane-hdr', 'width'),
+    await style('.wcc-timeline-content', 'width'),
+  );
+
   // Backgrounds stay still while content scrolls, do not tile, and are not duplicated.
   for (const [kind, extra] of [
     ['list', {}],
