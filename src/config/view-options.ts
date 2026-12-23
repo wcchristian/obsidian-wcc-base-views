@@ -1,3 +1,4 @@
+import { firstDayOption } from '../shared/week';
 import type { BasesAllOptions, BasesOptions } from 'obsidian';
 import { propertyOption } from '../shared/view-properties';
 import { densityOptions } from '../shared/view-density';
@@ -109,7 +110,7 @@ function options(kind: Kind, config: Config): BasesAllOptions[] {
       type: 'text',
       displayName: 'Background image',
       key: 'bgImage',
-      placeholder: 'Image URL or vault path',
+      placeholder: 'Image URL, [[link]], or vault path',
     },
     {
       type: 'dropdown',
@@ -140,6 +141,8 @@ function options(kind: Kind, config: Config): BasesAllOptions[] {
       shouldHide: () => blank('bgImage'),
     },
   );
+  if (kind === 'calendar' || kind === 'timeline')
+    advanced.push(firstDayOption(kind === 'calendar' ? 0 : 1));
   if (kind === 'calendar') {
     advanced.push(
       {

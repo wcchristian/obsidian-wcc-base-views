@@ -40,10 +40,11 @@ import {
   Notice,
 } from 'obsidian';
 import type BaseViewsPlugin from '../../main';
-import { writeProp } from '../../shared/frontmatter';
+import { writeDay, writeProp } from '../../shared/frontmatter';
 import type { DragPoint } from '../../shared/drag';
 import { PointerDrag, DropIndicator, rememberScroll, dragGrip } from '../../shared/drag';
-import { calendarDay, shiftDays, dateKey } from '../../shared/drag-dates';
+import { calendarDay, shiftDays, dateKey, parseDay, replaceDay } from '../../shared/drag-dates';
+import { daysIntoWeek, firstDay } from '../../shared/week';
 
 export const VIEW_TYPE_BASE_TIMELINE = 'wcc-timeline';
 
@@ -81,6 +82,7 @@ export class BaseTimelineView extends BasesView implements HoverParent {
   private weeksVisible = 12;
   private monthsVisible = 6;
 
+  private firstDay = 1;
   private prevDaysVisible = 30;
   private prevWeeksVisible = 12;
   private prevMonthsVisible = 6;
@@ -182,14 +184,18 @@ export class BaseTimelineView extends BasesView implements HoverParent {
     const mv = this.config.get('monthsVisible');
     if (typeof mv === 'number' && mv >= 1) this.monthsVisible = Math.floor(mv);
 
-    // Invalidate cached window when the active zoom's range changes
+    const first = firstDay(this.config, 1);
+
+    // Invalidate cached window when the active zoom's range or week boundary changes
     if (
+      this.firstDay !== first ||
       this.daysVisible !== this.prevDaysVisible ||
       this.weeksVisible !== this.prevWeeksVisible ||
       this.monthsVisible !== this.prevMonthsVisible
     ) {
       this.windowStart = null;
       this.windowEnd = null;
+      this.firstDay = first;
       this.prevDaysVisible = this.daysVisible;
       this.prevWeeksVisible = this.weeksVisible;
       this.prevMonthsVisible = this.monthsVisible;
@@ -304,22 +310,18 @@ export class BaseTimelineView extends BasesView implements HoverParent {
         const val = entry.getValue(this.dateProp);
         if (!val || val instanceof NullValue) continue;
 
-        const sd = new Date(val.toString() + 'T00:00:00');
-        if (isNaN(sd.getTime())) continue;
-        sd.setHours(0, 0, 0, 0);
+        const sd = parseDay(val.toString());
+        if (!sd) continue;
 
         let ed: Date = new Date(sd);
         let isSingleDay = true;
         if (this.endProp) {
           const ev2 = entry.getValue(this.endProp);
           if (ev2 && !(ev2 instanceof NullValue)) {
-            const d2 = new Date(ev2.toString() + 'T00:00:00');
-            if (!isNaN(d2.getTime())) {
-              d2.setHours(0, 0, 0, 0);
-              if (d2.getTime() >= sd.getTime()) {
-                ed = d2;
-                isSingleDay = false;
-              }
+            const d2 = parseDay(ev2.toString());
+            if (d2 && d2.getTime() >= sd.getTime()) {
+              ed = d2;
+              isSingleDay = false;
             }
           }
         }
@@ -415,9 +417,10 @@ export class BaseTimelineView extends BasesView implements HoverParent {
   private normalizeWindowBoundaries() {
     if (!this.windowStart) return;
     if (this.zoomLevel === 'week') {
-      const dow = this.windowStart.getDay();
-      const back = dow === 0 ? 6 : dow - 1;
-      this.windowStart = shiftDays(this.windowStart, -back);
+      this.windowStart = shiftDays(
+        this.windowStart,
+        -daysIntoWeek(this.windowStart, this.firstDay),
+      );
     } else if (this.zoomLevel === 'month') {
       this.windowStart = new Date(this.windowStart.getFullYear(), this.windowStart.getMonth(), 1);
     }
@@ -631,11 +634,12 @@ export class BaseTimelineView extends BasesView implements HoverParent {
           await this.app.fileManager.processFrontMatter(
             item.file,
             (fm: Record<string, unknown>) => {
-              fm[parsePropertyId(pid).name] = value || null;
+              const name = parsePropertyId(pid).name;
+              fm[name] = value ? replaceDay(fm[name], date) : null;
               if (!isEnd && this.endProp && parsePropertyId(this.endProp).type === 'note') {
                 const endName = parsePropertyId(this.endProp).name;
                 if (fm[endName] != null && calendarDay(end) !== calendarDay(item.end))
-                  fm[endName] = dateKey(end);
+                  fm[endName] = replaceDay(fm[endName], end);
               }
             },
           );
@@ -795,7 +799,7 @@ export class BaseTimelineView extends BasesView implements HoverParent {
         label = String(col.getDate());
         const dow = col.getDay();
         if (dow === 0 || dow === 6) cls = 'wcc-timeline-col-weekend';
-        if (dow === 1) cls = 'wcc-timeline-col-monday';
+        if (dow === this.firstDay) cls = 'wcc-timeline-col-monday';
         if (col.getTime() === today.getTime()) cls = 'wcc-timeline-col-today';
       } else if (this.zoomLevel === 'week') {
         label = col.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1206,8 +1210,8 @@ export class BaseTimelineView extends BasesView implements HoverParent {
     await this.app.fileManager.processFrontMatter(
       state.item.file,
       (fm: Record<string, unknown>) => {
-        fm[dateName] = dateKey(state.nextStart);
-        if (endName) fm[endName] = dateKey(state.nextEnd);
+        fm[dateName] = replaceDay(fm[dateName], state.nextStart);
+        if (endName) fm[endName] = replaceDay(fm[endName], state.nextEnd);
       },
     );
     state.item.start = state.nextStart;
@@ -1261,7 +1265,7 @@ export class BaseTimelineView extends BasesView implements HoverParent {
             const modal = new DatePromptModal(this.app, item.start, 'Change start date');
             const newDate = await modal.prompt();
             if (!newDate || dateKey(newDate) === dateKey(item.start)) return;
-            await writeProp(this.app, item.file, this.dateProp, dateKey(newDate));
+            await writeDay(this.app, item.file, this.dateProp, newDate);
             item.start = newDate;
             if (newDate > item.end) item.end = new Date(newDate);
             this.updateBarPosition(bar, item.start, item.end);
@@ -1278,7 +1282,7 @@ export class BaseTimelineView extends BasesView implements HoverParent {
               const newDate = await modal.prompt();
               if (!newDate || dateKey(newDate) === dateKey(item.end)) return;
               if (newDate >= item.start) {
-                await writeProp(this.app, item.file, this.endProp!, dateKey(newDate));
+                await writeDay(this.app, item.file, this.endProp!, newDate);
                 item.end = newDate;
                 item.isSingleDay = item.start.getTime() === newDate.getTime();
                 this.updateBarPosition(bar, item.start, item.end);

@@ -1,5 +1,6 @@
 import type { App, TFile, BasesPropertyId } from 'obsidian';
 import { parsePropertyId } from 'obsidian';
+import { replaceDay } from './drag-dates';
 
 export type PropWriteValue = string | number | boolean | string[] | null;
 
@@ -17,5 +18,18 @@ export async function writeProp(
   const { name } = parsePropertyId(pid);
   await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
     fm[name] = value === '' ? null : value;
+  });
+}
+
+/** Change only the day of a date property, keeping any time already stored with it. */
+export async function writeDay(
+  app: App,
+  file: TFile,
+  pid: BasesPropertyId,
+  date: Date,
+): Promise<void> {
+  const { name } = parsePropertyId(pid);
+  await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+    fm[name] = replaceDay(fm[name], date);
   });
 }

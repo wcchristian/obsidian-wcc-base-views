@@ -37,7 +37,8 @@ import {
   beforeAt,
   moveBefore,
 } from '../../shared/drag';
-import { calendarDay, shiftDays, dateKey } from '../../shared/drag-dates';
+import { calendarDay, shiftDays, dateKey, parseDay, replaceDay } from '../../shared/drag-dates';
+import { daysIntoWeek, firstDay, weekdayLabels } from '../../shared/week';
 
 export const VIEW_TYPE_BASE_CALENDAR = 'wcc-calendar';
 
@@ -78,6 +79,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
   private agendaDays = 30;
   private weekDays = 7;
   private weekRolling = false;
+  private firstDay = 0;
   private sortOrderProp: string | null = null;
   private grouped = false;
 
@@ -181,6 +183,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     const wd = this.config.get('weekDays');
     if (typeof wd === 'number' && wd >= 1) this.weekDays = Math.min(10, Math.floor(wd));
     this.weekRolling = !!this.config.get('weekRolling');
+    this.firstDay = firstDay(this.config, 0);
 
     const sop = viewProperty(this.config, 'sortOrderProperty');
     this.sortOrderProp =
@@ -443,14 +446,14 @@ export class BaseCalendarView extends BasesView implements HoverParent {
       year: 'numeric',
     });
     this.hrowEl.setCssProps({ ['--wcc-calendar-cols']: '7' });
-    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach((name) =>
+    weekdayLabels(this.firstDay).forEach((name) =>
       this.hrowEl!.createDiv({ cls: 'wcc-calendar-dname', text: name }),
     );
     const grid = this.bodyEl.createDiv('wcc-calendar-compact-month-grid');
     const first = new Date(this.curDate.getFullYear(), this.curDate.getMonth(), 1);
-    const start = shiftDays(first, -first.getDay());
+    const start = shiftDays(first, -daysIntoWeek(first, this.firstDay));
     const last = new Date(this.curDate.getFullYear(), this.curDate.getMonth() + 1, 0);
-    const cells = Math.ceil((first.getDay() + last.getDate()) / 7) * 7;
+    const cells = Math.ceil((daysIntoWeek(first, this.firstDay) + last.getDate()) / 7) * 7;
     for (let i = 0; i < cells; i++) {
       const date = shiftDays(start, i);
       this.compactDay(grid, date, date.getMonth() === this.curDate.getMonth());
@@ -464,7 +467,9 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     this.hrowEl.setCssStyles({ display: 'none' });
     const current = new Date(this.curDate);
     current.setHours(0, 0, 0, 0);
-    const start = this.weekRolling ? current : shiftDays(current, -current.getDay());
+    const start = this.weekRolling
+      ? current
+      : shiftDays(current, -daysIntoWeek(current, this.firstDay));
     const end = shiftDays(start, this.weekDays - 1);
     const fmt = (date: Date) =>
       date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -571,7 +576,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     // Always 7 columns for month view
     this.bodyEl.setCssProps({ ['--wcc-calendar-cols']: '7' });
     this.hrowEl.setCssProps({ ['--wcc-calendar-cols']: '7' });
-    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach((d) =>
+    weekdayLabels(this.firstDay).forEach((d) =>
       this.hrowEl!.createDiv({ text: d, cls: 'wcc-calendar-dname' }),
     );
 
@@ -580,7 +585,7 @@ export class BaseCalendarView extends BasesView implements HoverParent {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const first = new Date(yr, mo, 1);
-    const off = first.getDay();
+    const off = daysIntoWeek(first, this.firstDay);
     const dim = new Date(yr, mo + 1, 0).getDate();
     const dpm = new Date(yr, mo, 0).getDate();
 
@@ -624,10 +629,10 @@ export class BaseCalendarView extends BasesView implements HoverParent {
       cur.setHours(0, 0, 0, 0);
       weekStart = cur;
     } else {
-      // Fixed: start from Sunday of current week
+      // Fixed: start from the configured first day
       const cur = new Date(this.curDate);
       cur.setHours(0, 0, 0, 0);
-      weekStart = shiftDays(cur, -cur.getDay());
+      weekStart = shiftDays(cur, -daysIntoWeek(cur, this.firstDay));
     }
 
     const weekEnd = shiftDays(weekStart, this.weekDays - 1);
@@ -1503,8 +1508,8 @@ export class BaseCalendarView extends BasesView implements HoverParent {
         ? parsePropertyId(this.endProp).name
         : null;
     await this.app.fileManager.processFrontMatter(ev.file, (fm: Record<string, unknown>) => {
-      fm[dateName] = dateKey(newDate);
-      if (newEnd && endName) fm[endName] = dateKey(newEnd);
+      fm[dateName] = replaceDay(fm[dateName], newDate);
+      if (newEnd && endName) fm[endName] = replaceDay(fm[endName], newEnd);
     });
     ev.start = newDate;
     ev.dateKey = dateKey(newDate);
@@ -1542,19 +1547,14 @@ export class BaseCalendarView extends BasesView implements HoverParent {
         const val = entry.getValue(dp);
         if (!val) continue;
 
-        const sd = new Date(val.toString() + 'T00:00:00');
-        if (isNaN(sd.getTime())) continue;
-        sd.setHours(0, 0, 0, 0);
+        const sd = parseDay(val.toString());
+        if (!sd) continue;
 
         let ed: Date | null = null;
         if (ep) {
           const ev2 = entry.getValue(ep);
           if (ev2 && !(ev2 instanceof NullValue)) {
-            const d2 = new Date(ev2.toString() + 'T00:00:00');
-            if (!isNaN(d2.getTime())) {
-              d2.setHours(0, 0, 0, 0);
-              ed = d2;
-            }
+            ed = parseDay(ev2.toString());
           }
         }
 
