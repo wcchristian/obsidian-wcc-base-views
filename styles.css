@@ -1899,8 +1899,8 @@ button.wcc-calendar-md-check {
 .wcc-list-bg-layer {
   position: absolute;
   inset: 0;
-  background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
   pointer-events: none;
   z-index: 0;
 }
@@ -3727,4 +3727,12 @@ button.wcc-status-pill.wcc-colored-status:hover {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   overflow-wrap: anywhere;
+}
+
+/* The image sits outside the scrolling wrapper so it stays still. */
+.wcc-bg-frame {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
 }

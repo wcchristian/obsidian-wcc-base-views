@@ -73,7 +73,7 @@ class ViewHelpModal extends Modal {
       text: 'Custom color rules use value:color, for example high:red or low:#8b5cf6. Task control colors apply to both checkboxes and status pills. Choose the coloring property in advanced settings.',
     });
     content.createEl('p', {
-      text: 'Spacing follows the selected density. Background image accepts a vault path or image URL; fit, blur, and opacity appear after you choose an image.',
+      text: 'Spacing follows the selected density. Background image accepts a vault path, [[link]], or image URL; fit, blur, and opacity appear after you choose an image.',
     });
     if (this.kind === 'kanban')
       content.createEl('p', {

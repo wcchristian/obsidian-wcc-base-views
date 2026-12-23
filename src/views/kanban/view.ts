@@ -12,7 +12,7 @@ import {
   groupProperty,
 } from '../../shared/status';
 import type { KanbanCard } from './model';
-import { createBackground } from '../../shared/background';
+import { backgroundFrame, resolveImage } from '../../shared/background';
 import { viewProperty } from '../../shared/view-properties';
 import { PropertyFieldRenderer } from '../../shared/property-field';
 import { renderGroupHeading } from '../../shared/property-links';
@@ -64,6 +64,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
   hoverPopover: HoverPopover | null = null;
 
   private wrap: HTMLElement;
+  private background: ReturnType<typeof backgroundFrame>;
   private cardDetails = new CardDetails();
   private colorMap: Map<string, string> = new Map();
   private autoColorMap: Map<string, string> = new Map();
@@ -80,7 +81,8 @@ export class BaseKanbanView extends BasesView implements HoverParent {
 
   constructor(ctrl: QueryController, parent: HTMLElement, _plugin: BaseViewsPlugin) {
     super(ctrl);
-    this.wrap = parent.createDiv('wcc-kanban-wrap');
+    this.background = backgroundFrame(parent, 'wcc-kanban-bg-layer');
+    this.wrap = this.background.frame.createDiv('wcc-kanban-wrap');
     this.dropIndicator = new DropIndicator(this.wrap);
     this.pointerDrag = new PointerDrag(this.wrap, {
       items: '.wcc-kanban-card:not(.wcc-kanban-ghost-card), .wcc-kanban-col',
@@ -368,24 +370,10 @@ export class BaseKanbanView extends BasesView implements HoverParent {
     return 'Untitled';
   }
 
-  /** Resolve a cover-image value (URL, vault path, or [[wikilink]]) to a displayable URL. */
-  private resolveImageUrl(raw: string, sourcePath: string): string | null {
-    let trimmed = raw.trim();
-    if (!trimmed) return null;
-    const wiki = trimmed.match(/^!?\[\[([^\]|]+)(\|[^\]]*)?\]\]$/);
-    if (wiki) trimmed = wiki[1].trim();
-    if (/^(https?:|data:|app:|file:)/i.test(trimmed)) return trimmed;
-    const file =
-      this.app.metadataCache.getFirstLinkpathDest(trimmed, sourcePath) ??
-      this.app.vault.getAbstractFileByPath(trimmed);
-    if (file instanceof TFile) return this.app.vault.getResourcePath(file);
-    return null;
-  }
-
   // ── build ───────────────────────────────────────────────────────────────
 
   private buildBoard() {
-    createBackground(this.wrap, this.app, this.config, 'wcc-kanban-bg-layer');
+    this.background.update(this.app, this.config);
 
     const groups = viewGroups(this);
 
@@ -837,7 +825,7 @@ export class BaseKanbanView extends BasesView implements HoverParent {
       let coverVal: Value | null = card.entry.getValue(coverPid);
       if (coverVal instanceof ListValue) coverVal = coverVal.length() ? coverVal.get(0) : null;
       if (coverVal && !(coverVal instanceof NullValue)) {
-        const url = this.resolveImageUrl(coverVal.toString(), card.file.path);
+        const url = resolveImage(this.app, coverVal.toString(), card.file.path);
         if (url) {
           const cover = el.createDiv('wcc-kanban-card-cover');
           const img = cover.createEl('img');

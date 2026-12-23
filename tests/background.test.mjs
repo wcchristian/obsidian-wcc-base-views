@@ -10,7 +10,10 @@ const { backgroundUrl, createBackground } = await loadModule('src/shared/backgro
 const app = {
   vault: {
     getAbstractFileByPath: (path) => (path === 'Images/Cover.png' ? new TFile(path) : null),
-    adapter: { getResourcePath: (path) => `app://vault/${path}` },
+    getResourcePath: (file) => `app://vault/${file.path}`,
+  },
+  metadataCache: {
+    getFirstLinkpathDest: (link) => (link === 'Cover.png' ? new TFile('Images/Cover.png') : null),
   },
 };
 
@@ -21,6 +24,8 @@ test('backgrounds resolve vault attachments and preserve remote URLs', () => {
     'https://example.com/image.png',
   );
   assert.equal(backgroundUrl(app, 'Missing.png'), 'Missing.png');
+  for (const raw of ['Cover.png', '[[Cover.png]]', '![[Cover.png|300]]', '[[Images/Cover.png]]'])
+    assert.equal(backgroundUrl(app, raw), 'app://vault/Images/Cover.png', raw);
 });
 
 test('background rendering uses shared defaults and skips empty images', () => {

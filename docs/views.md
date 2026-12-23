@@ -37,3 +37,22 @@ Timeline supports Day, Week, and Month zoom, with a visible range for the select
 Kanban uses native grouping for columns and an optional swimlane property. Columns can be dragged, collapsed with arrows, hidden, and restored. Moving a card between a column and swimlane updates both group properties together. Covers and custom card titles are optional.
 
 Table uses native Properties selection for its columns. Headers stay visible during scrolling. Drag headers to reorder, or use Alt+Left/Right on a focused header. Automatic widths follow content within theme limits; drag a divider to save a custom width, or double-click to return that column to automatic sizing. Row reordering and group movement use the shared task workflow. Native Table’s summaries and bulk cell-selection workflows are not duplicated.
+
+## Templates and folders for new notes
+
+Adding a note uses Obsidian's own New workflow. To choose a folder and template, open the `.base` file in a text editor and add these keys at the top level, beside `views:`. They apply to every view in that Base.
+
+```yaml
+newItemFolder: Tasks
+newItemTemplate: Templates/Task.md
+```
+
+Obsidian copies the template's properties. WCC views also add its text, replacing `{{title}}`, `{{date}}`, and `{{time}}` (with an optional format such as `{{date:DD MMM}}`). With a template set, Obsidian no longer fills in properties from the Base's filters, so include those in the template.
+
+## Dates and weeks
+
+Calendar and Timeline place notes by day. A property may also contain a time; moving the note keeps it. **First day of week** in Advanced defaults to Sunday in Calendar and Monday in Timeline.
+
+## Background images
+
+Background image accepts a URL, a vault path, a filename, or a `[[link]]`. The image stays in place while the view scrolls.

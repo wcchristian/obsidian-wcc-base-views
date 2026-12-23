@@ -4,7 +4,7 @@ import { checkboxProperty, renderStatus, viewGroups, groupArrow } from '../../sh
 import { setIcon } from 'obsidian';
 import { CardDetails } from '../../shared/card-details';
 import type { ListItem } from './model';
-import { createBackground } from '../../shared/background';
+import { backgroundFrame } from '../../shared/background';
 import { propertyId, viewProperty } from '../../shared/view-properties';
 import { createViewNote, groupDefaults } from '../../shared/view-create';
 import { applyViewDensity, hideProperty, isCompact } from '../../shared/view-density';
@@ -52,6 +52,7 @@ export class BaseListView extends BasesView implements HoverParent {
   hoverPopover: HoverPopover | null = null;
 
   protected wrap: HTMLElement;
+  private background: ReturnType<typeof backgroundFrame>;
 
   protected doneProp: BasesPropertyId | null = null;
   protected sortOrderProp: BasesPropertyId | null = null;
@@ -66,7 +67,8 @@ export class BaseListView extends BasesView implements HoverParent {
 
   constructor(ctrl: QueryController, parent: HTMLElement, _plugin: BaseViewsPlugin) {
     super(ctrl);
-    this.wrap = parent.createDiv('wcc-list-wrap');
+    this.background = backgroundFrame(parent, 'wcc-list-bg-layer');
+    this.wrap = this.background.frame.createDiv('wcc-list-wrap');
     this.dropIndicator = new DropIndicator(this.wrap);
     this.pointerDrag = new PointerDrag(this.wrap, {
       items: '.wcc-list-row',
@@ -115,7 +117,7 @@ export class BaseListView extends BasesView implements HoverParent {
   // ── background ───────────────────────────────────────────────────────────
 
   private buildBackground() {
-    createBackground(this.wrap, this.app, this.config, 'wcc-list-bg-layer');
+    this.background.update(this.app, this.config);
   }
 
   // ── color helpers ────────────────────────────────────────────────────────
